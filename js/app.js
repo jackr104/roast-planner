@@ -17,8 +17,10 @@ const PRE={'Sunday roast':{people:4,meats:['beef'],sides:set('roast','parsnips',
 const meats0=()=>Object.fromEntries(R.MEATS.map(m=>[m.id,{on:false,kg:null,done:'medium',crackling:true}]));
 const fresh=()=>({tab:'dinner',chosen:false,time:'14:00',day:null,people:4,meats:meats0(),sides:{},opt:{...R.OPT},kit:{...R.KIT},kitSeen:false,dayBefore:false,live:false,dinner:0,done:{},extra:{},rung:{},got:{},speak:false,name:'',mine:[],extras:[],skip:[],wait:null,id:Array.from(crypto.getRandomValues(new Uint8Array(18)),b=>b.toString(16).padStart(2,'0')).join('')});
 let S=LS.get(K);
-// first time in the preview: bring the dinner over from the current version, but not a cook in progress
-if(!S){const v=LS.get('roast.v2');if(v&&v.chosen!==false&&v.meats)S={...v,live:false,done:{},extra:{},rung:{},id:fresh().id}}
+// bring the dinner over once from the older version
+{const v=LS.get('roast.v2');if(v&&v.meats&&v.chosen!==false&&!v.moved){const on=v.live&&v.dinner>Date.now()-4*36e5;
+ if(!S||(on&&!S.live)){S={...v,mine:S&&S.mine||[],extras:S&&S.extras||[],tab:on?'cook':'dinner',live:!!on};if(!on)Object.assign(S,{done:{},extra:{},rung:{}})}
+ LS.set('roast.v2',{...v,moved:true})}}
 if(!S){S=fresh();const o=LS.get('roastPlanner.v1');
  if(o&&o.meats){adopt(o);S.time=o.time||S.time;S.chosen=true}}
 else{const old=S.view;S=Object.assign(fresh(),S);if(old){S.chosen=true;S.tab=S.live?'cook':'dinner';delete S.view}}
@@ -73,7 +75,7 @@ function feeds(m,kg){const n=Math.max(1,Math.round(kg*1000/m.pp));return n<S.peo
 const TABS=[['dinner','Dinner','utensils'],['shop','Shopping','shopping-basket'],['cook','Cook','timer']];
 function tabs(){const due=S.live&&S.tab!='cook'&&dueOf(build(),Date.now()).length;return `<nav class="tb">${TABS.map(([k,l,i])=>`<button data-a="tab" data-k="${k}" ${S.tab==k?'aria-current="page"':''}>${I(i,24)}<span>${l}</span>${k=='cook'&&due?'<u></u>':''}</button>`).join('')}</nav>`}
 function banner(){if(!S.live)return'';const d=dueOf(build(),Date.now());return d.length?`<button class="ban" data-a="tab" data-k="cook">${I('bell',22,2.2)}<span>${d[0].left[0].tasks?d[0].left[0].title:R.headline(d[0])}</span>${GO()}</button>`:''}
-const nb=t=>`<div class="nb"><span>${t}</span></div>`;
+const put=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
 
 // ---------- first visit ----------
 function welcome(){const f=LS.get(FK)||[];const row=(a,k,c,i,b,s)=>`<button class="r" data-a="${a}" data-k="${k}">${`<i class="tile" style="background:${c}">${I(i,26)}</i>`}<span class="l"><b>${b}</b><small>${s}</small></span>${GO()}</button>`;
@@ -89,7 +91,7 @@ function warn(b){const f=firstOff(b.pl),t=b.dinner-f*MIN;if(!any())return'';
  return th?`<div class="warn"><p>Your ${R.meat(th.item).name.toLowerCase()} should have started defrosting ${onDay(b.dinner-th.off*MIN)} at ${hm(b.dinner-th.off*MIN)}. Put it in the fridge now. Don’t cook it while there’s ice inside.</p></div>`:''}
 const line=(k,c,i,l,a)=>`<button class="r" data-a="edit" data-k="${k}">${tile(c,i)}<span class="l">${l}${a.length>1?`<small>${joined(soft(a))}</small>`:''}</span>${a.length<2?`<em>${a[0]||'None'}</em>`:''}${GO()}</button>`;
 function dinner(){const b=build(),t=b.mo.length?b.mo[0].at:0,W=b.pl.session&&b.pl.session.work,fut=day0(b.dinner)-day0(Date.now())>0,nm=S.name?esc(S.name):'Your dinner';
- app.innerHTML=`${nb(nm)}${banner()}<h1 class="lt">${nm}</h1>${warn(b)}
+ app.innerHTML=`${banner()}<h1 class="lt">${nm}</h1>${warn(b)}
  <div class="g ics">${line('when','#ff3b30','calendar','When',[`${cap(new Date(b.dinner).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}))}, ${hm(b.dinner)}`])}<div class="r">${tile('#007aff','users')}<span class="l">People</span><b class="num" style="font-weight:600;min-width:24px;text-align:right">${S.people}</b><div class="step"><button data-a="pp" data-v="-1" aria-label="Fewer people">${I('minus',18,2.6)}</button><i></i><button data-a="pp" data-v="1" aria-label="More people">${I('plus',18,2.6)}</button></div></div></div>
  <h3>On the table</h3><div class="g ics">${line('meat','#ff9500','drumstick','Meat',meatTxt())}${line('Potatoes','#a2845e','wheat','Potatoes',inGroup('Potatoes'))}${line('Vegetables','#34c759','carrot','Vegetables',inGroup('Vegetables'))}${line('Trimmings','#af52de','soup','Trimmings',inGroup('Trimmings'))}${line('After','#a0522d','cake-slice','Pudding',inGroup('After'))}</div>
  ${any()&&fut&&(W>=45||S.dayBefore)?`<div class="g">${swr('db','',S.dayBefore,'Prep the evening before',`About ${R.hrs(W)} of peeling and chopping`)}</div>`:''}
@@ -138,7 +140,7 @@ function mineSheet(){editing='mine';const d=draft,sel=(k,opts)=>`<select data-d=
  ${d.id?`<div class="g"><button class="r rd c" data-a="mineDel">Delete</button></div>`:''}`,{tall:1,keep:sheet.open&&$('#dn'),btn:['mineSave',d.id?'Save':'Add'],back:d.g})}
 
 // ---------- shopping ----------
-function shop(){const b=build(),l=R.shopping(inputs(b.dinner));app.innerHTML=`${nb('Shopping')}${banner()}<h1 class="lt">Shopping</h1><p class="lead">For ${ppl()}.</p>
+function shop(){const b=build(),l=R.shopping(inputs(b.dinner));app.innerHTML=`${banner()}<h1 class="lt">Shopping</h1><p class="lead">For ${ppl()}.</p>
  <div class="g" style="--in:59px">${l.map(([n,q,x])=>`<button class="r x ${S.got[n]?'on':''}" data-a="got" data-k="${esc(n)}" aria-pressed="${!!S.got[n]}"><span class="o">${I('check',18,3.4)}</span><span class="l">${esc(n)}</span><em class="num">${q}</em></button>`).join('')}<label class="r"><span class="o" style="border-style:dashed">${''}</span><input class="tx" id="xi" maxlength="30" placeholder="Add something" enterkeyhint="done" autocomplete="off"><button class="or" data-a="xadd" style="font-weight:600;padding:8px 0">Add</button></label></div>
  <p class="ft">No amount means you may already have it in.</p>
  <div class="g"><button class="r or" data-a="share">${I('share',21)}<span class="l">Send this list</span></button>${S.extras.length?'<button class="r rd" data-a="xclear">Remove the things I added</button>':''}</div>`}
@@ -310,11 +312,13 @@ document.addEventListener('input',e=>{const t=e.target;if(t.dataset.min){S.opt[t
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;if(t.closest('#sheet')&&!sheet.open||(d.d||d.c=='draw')&&!draft)return;if(d.c){C[d.c](d,t.checked);setTimeout(()=>{if(d.c=='db'){save();render()}else again()},d.c=='k'||d.c=='speak'?0:220)}
  else if(d.d){draft.name=$('#dn').value;draft[d.d]=t.value;mineSheet()}else if(d.min){save();sync()}});
 document.addEventListener('keydown',e=>{if(e.key=='Enter'){if(e.target.id=='xi')addExtra();else if(e.target.id=='dn')e.target.blur();else if(e.target.id=='fn')A.fsave()}});
-function render(){const y=scrollY,root=document.documentElement,ck=S.tab=='cook'&&(S.chosen||S.live);root.classList.toggle('ck',ck);$('#tc').content=ck?'#000000':getComputedStyle(document.body).backgroundColor;
- if(!S.chosen&&!S.live){document.body.className='';$('#tabs').innerHTML='';welcome()}
- else{document.body.className=S.tab=='dinner'&&!S.live?'cta':'';$('#tabs').innerHTML=tabs();if(S.tab=='cook')cook();else{if(S.tab=='shop')shop();else dinner();if(S.live){B=build();sig=cookSig(B,Date.now())}}}
+function render(){const y=scrollY,root=document.documentElement,first=!S.chosen&&!S.live,ck=S.tab=='cook'&&!first,cl=document.body.classList;
+ root.classList.toggle('ck',ck);const col=ck?'#000000':getComputedStyle(document.body).backgroundColor;if($('#tc').content!=col)$('#tc').content=col;
+ cl.toggle('cta',!first&&S.tab=='dinner'&&!S.live);cl.toggle('hasnb',!first&&!ck);
+ put($('#nbt'),first||ck?'':S.tab=='shop'?'Shopping':S.name?esc(S.name):'Your dinner');put($('#tabs'),first?'':tabs());
+ if(first)welcome();else if(ck)cook();else{if(S.tab=='shop')shop();else dinner();if(S.live){B=build();sig=cookSig(B,Date.now())}}
  if(pinned==null&&scrollY!=y)window.scrollTo(0,y);up()}
-const up=()=>document.body.classList.toggle('up',(pinned==null?scrollY:pinned)>44);
+const up=()=>document.body.classList.toggle('up',document.body.classList.contains('hasnb')&&(pinned==null?scrollY:pinned)>44);
 addEventListener('scroll',up,{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState=='visible'){wake();if(S.live){tick();sync()}else if(!sheet.open)render()}});
 addEventListener('online',sync);
