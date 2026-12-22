@@ -12,3 +12,6 @@ Cloudflare dashboard > Workers & Pages > Create application > GitHub > this repo
 On GitHub Pages the app works the same, but alarms only sound while it's open.
 
 Cooking times: poultry, thawing and safe temperatures follow Food Standards Agency guidance. The clock is a guide, the thermometer decides.
+
+## next/
+The redesign, at `/next/`. Its own engine copy and saved data, so work there can't disturb the main version. `node test/next.test.js` checks it. Icons are Lucide (ISC licence).
