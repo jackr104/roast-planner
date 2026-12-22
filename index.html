@@ -133,7 +133,7 @@ input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(
 dialog.full{height:92dvh;max-height:92dvh}dialog.full>div{min-height:100%;align-content:start;padding-bottom:0}.stick{position:sticky;bottom:0;background:var(--bg);padding:12px 0 calc(env(safe-area-inset-bottom) + 14px);margin-top:auto;align-self:end}
 .more p{font-weight:600;font-size:17px}
 /* sheets */
-dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:620px;background:var(--bg);color:var(--ink);border-radius:20px 20px 0 0;max-height:88dvh;overflow:auto}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:620px;background:var(--bg);color:var(--ink);border-radius:20px 20px 0 0;max-height:88dvh;overflow:auto;overscroll-behavior:contain}textarea{width:100%;font:inherit;font-size:16px;color:inherit;background:var(--tint);border:0;border-radius:12px;padding:14px;resize:none;-webkit-user-select:text;user-select:text}.hd{display:flex;align-items:center;justify-content:space-between;gap:12px}
 dialog::backdrop{background:rgba(5,10,32,.55)}dialog>div{padding:24px 20px calc(env(safe-area-inset-bottom) + 20px);display:grid;gap:14px}
 dialog h1:focus{outline:0}dialog h1{font-size:26px;font-weight:750;line-height:1.15;text-wrap:balance}dialog .go{width:100%}dialog .alt{min-height:50px;font-weight:650;color:var(--rim);width:100%}
 dialog ol{counter-reset:a;display:grid;gap:12px}dialog ol li{counter-increment:a;padding-left:36px;position:relative}dialog ol li::before{content:counter(a);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--tint);font-size:14px;font-weight:750;display:grid;place-items:center}

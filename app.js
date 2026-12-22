@@ -93,9 +93,9 @@ function warn(b){const f=firstOff(b.pl),t=b.dinner-f*MIN;if(!any())return'';
  if(th)return `<div class="warn"><p>Your ${esc(R.meat(th.item).name.toLowerCase())} should have started defrosting ${onDay(b.dinner-th.off*MIN)} at ${hm(b.dinner-th.off*MIN)}. Put it in the fridge now. Don’t cook it while there’s still ice inside.</p></div>`;return''}
 const line=(k,l,v,none)=>`<button class="ln" data-a="edit" data-k="${k}"><span>${l}</span><b class="${v?'':'none'}">${v||none}</b><em>Change</em></button>`;
 function dinner(){const b=build(),t=b.dinner-firstOff(b.pl)*MIN;
- app.innerHTML=`${banner()}<h1 class="pg">Your dinner</h1>${warn(b)}
+ app.innerHTML=`${banner()}<div class="hd"><h1 class="pg">Your dinner</h1><button class="lnk" data-a="again">Start over</button></div>${warn(b)}
  <div class="lines">${line('when','When',`${longDay(b.dinner)} at ${hm(b.dinner)}`)}${line('ppl','How many',ppl())}${line('meat','Meat',meatTxt(),'None')}${line('Potatoes','Potatoes',list(names('Potatoes')),'None')}${line('Vegetables','Vegetables',list(names('Vegetables')),'None')}${line('Trimmings','Trimmings',list(names('Trimmings')),'None')}${line('After','Pudding',list(names('After')),'None')}${line('kit','Your kitchen',list([S.kit.oven=='fan'?'fan oven':'oven without a fan',S.kit.rings+' hob rings',S.kit.air&&'air fryer',S.kit.micro&&'microwave'].filter(Boolean)))}</div>
- <div class="two"><button data-a="keep">Save this dinner</button>${S.live?'':'<button data-a="again">Start again</button>'}</div>
+ <div class="two"><button data-a="keep">Save this dinner</button></div>
  ${S.live?'':`<div class="cta"><button class="go" data-a="tab" data-k="cook" ${any()?'':'disabled'}>Next: see what to do and when</button></div>`}`}
 const Q={when:'When are you eating?',ppl:'How many people?',meat:'Which meat?',Potatoes:'Which potatoes?',Vegetables:'Which vegetables?',Trimmings:'Which trimmings?',After:'Pudding?',kit:'What’s in your kitchen?'};
 let editing=null;
@@ -189,9 +189,13 @@ function sync(){if(!S.live||!Push.on)return;clearTimeout(syncT);syncT=setTimeout
 
 // ---------- sheets ----------
 let focusBack=null;
-function show(h,c=''){sheet.className=c;sheet.firstElementChild.innerHTML=h.replace('<h1>','<h1 tabindex="-1" autofocus>');if(!sheet.open){sheet.showModal();sheet.scrollTop=0}}
-const close=()=>{if(sheet.open)sheet.close()};
-sheet.addEventListener('close',()=>{editing=null;render()});
+function show(h,c=''){sheet.className=c;sheet.firstElementChild.innerHTML=h.replace('<h1>','<h1 tabindex="-1" autofocus>');if(!sheet.open){lock1();sheet.showModal();sheet.scrollTop=0}}
+// iPhones scroll the page behind a sheet unless the page is pinned in place
+let pinned=null;
+function lock1(){if(pinned!=null)return;pinned=scrollY;Object.assign(document.body.style,{position:'fixed',top:-pinned+'px',left:0,right:0})}
+function unlock1(){if(pinned==null)return;const y=pinned;pinned=null;Object.assign(document.body.style,{position:'',top:'',left:'',right:''});window.scrollTo(0,y)}
+const close=()=>{if(sheet.open)sheet.close();unlock1()};
+sheet.addEventListener('close',()=>{editing=null;unlock1();render()});
 sheet.addEventListener('click',e=>{if(e.target===sheet)close()});
 const pushSheet=()=>Push.ios&&!Push.installed()?show(`<h1>To get alerts, add Roast to your Home Screen</h1><p>iPhones only allow alerts from there. It takes a minute.</p><ol><li>In Safari, tap the Share button.</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Roast from the new icon.</li></ol><button class="go" data-a="close">OK</button>`):
  show(`<h1>Shall I alert you when there’s a job to do?</h1><p>Then you can lock your phone and put it down. When your phone asks, tap Allow.</p><button class="go" data-a="allow">Yes, alert me</button><button class="alt" data-a="close">No, I’ll keep this page open</button>`);
@@ -229,13 +233,17 @@ const A={
  dn(d){S.meats[d.k].done=d.v;return again()},mt(d){S.meats[d.k][d.v]=!S.meats[d.k][d.v];return again()},opt(d){S.opt[d.k]=d.v;return again()},
  pre(d){applyPreset(d.k);S.chosen=true;S.tab='dinner';if(d.k[0]=='C'){const y=new Date().getFullYear(),x=new Date(y,11,25,14);if(x>Date.now()&&x-Date.now()<13*864e5)S.day=iso(x)}},
  own(){S.meats=meats0();S.sides={};S.chosen=true;S.tab='dinner';save();render();editSheet('meat');return 1},
- fav(d){adopt((LS.get(FK)||[])[+d.k]);S.got={};S.chosen=true;S.tab='dinner'},again(){S.chosen=false;S.day=null;S.dayBefore=false},
+ fav(d){adopt((LS.get(FK)||[])[+d.k]);S.got={};S.chosen=true;S.tab='dinner'},again(){show(`<h1>Start over?</h1><p>${S.live?'This stops cooking, turns off the alerts and':'This'} clears your dinner and shopping list. Dinners you’ve saved are kept.</p><button class="go" data-a="wipe">Yes, start over</button><button class="alt" data-a="close">Cancel</button>`);return 1},
+ wipe(){if(S.live)Push.stop(S.id);const k={kit:S.kit,speak:S.speak,id:S.id};S=Object.assign(fresh(),k);hush();save();wake();close();render();window.scrollTo(0,0);return 1},
  soon(d){setDinner(+d.v)},db(){S.dayBefore=!S.dayBefore},got(d){S.got[d.k]=!S.got[d.k]},
  share(){const b=build(),t=`Shopping for dinner, ${ppl()}\n`+R.shopping(inputs(b.dinner)).filter(([n])=>!S.got[n]).map(([n,q])=>'- '+n+(q?': '+q:'')).join('\n');
-  if(navigator.share)navigator.share({text:t}).catch(()=>{});else Promise.resolve().then(()=>navigator.clipboard.writeText(t)).then(()=>toast('Copied. Paste it into a message'),()=>toast('Couldn’t copy that here'));return 1},
+  const byHand=()=>{show(`<h1>Copy your list</h1><p>Then paste it into a message.</p><textarea id="lt" readonly rows="9">${esc(t)}</textarea><button class="go" data-a="copy">Copy the list</button><button class="alt" data-a="close">Close</button>`)};
+  if(navigator.share)navigator.share({text:t}).catch(e=>{if(e.name!='AbortError')byHand()});else byHand();return 1},
+ copy(){const x=$('#lt');x.focus();x.select();x.setSelectionRange(0,99999);let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  const yes=()=>{close();toast('Copied. Now paste it into a message')};if(ok)yes();else Promise.resolve().then(()=>navigator.clipboard.writeText(x.value)).then(yes,()=>toast('Hold your finger on the list, then tap Copy'));return 1},
  keep(){show(`<h1>Give this dinner a name</h1><input type="text" id="fn" maxlength="30" placeholder="Like Mum’s Sunday roast" aria-label="Name"><button class="go" data-a="fsave">Save</button>${(LS.get(FK)||[]).length?`<h2>Already saved</h2>${LS.get(FK).map((f,i)=>`<div class="dn"><span>${esc(f.name)}</span><button class="lnk" data-a="unfav" data-k="${i}">Delete</button></div>`).join('')}`:''}`);return 1},
  unfav(d){const f=LS.get(FK)||[];f.splice(+d.k,1);LS.set(FK,f);return A.keep()},
- fsave(){const n=$('#fn').value.trim()||'My roast',f=LS.get(FK)||[];f.unshift({name:n,people:S.people,meats:S.meats,sides:S.sides,opt:S.opt});LS.set(FK,f.slice(0,20));close();toast('Saved. Tap Start again on the Dinner page to find it');return 1},
+ fsave(){const n=$('#fn').value.trim()||'My roast',f=LS.get(FK)||[];f.unshift({name:n,people:S.people,meats:S.meats,sides:S.sides,opt:S.opt});LS.set(FK,f.slice(0,20));close();toast('Saved. You’ll see it when you start over');return 1},
  start(){const b=build();S.dinner=b.dinner;S.time=hm(b.dinner);S.dayBefore=!!(b.pl.session&&b.pl.session.far);S.live=true;S.tab='cook';S.done={};S.extra={};S.rung={};S.prepNow=0;
   save();wake();render();window.scrollTo(0,0);if(Push.server&&!Push.blocked&&!Push.on&&(Push.able||Push.ios))pushSheet();else sync();return 1},
  do(d){doJob(d.k);return 1},doearly(d){close();doJob(d.k);return 1},went(d){went(d.k,+d.v);return 1},
