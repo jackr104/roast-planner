@@ -1,362 +1,123 @@
 <!DOCTYPE html>
 <html lang="en-GB"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Roast Planner</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<meta name="description" content="Tell it when you're eating. It tells you what to do and when.">
+<meta name="apple-mobile-web-app-title" content="Roast"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0c1433" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <style>
-/* VOICE: warm, practical, Sunday-kitchen helper — big and calm
-   IDEA: a kitchen order ticket pinned above the oven
-   PICTURE: the live "next up" banner and the timeline of hanging times
-   COLOUR and TYPE: gravy-brown band, white ground, tomato-red action; Fraunces titles, Inter body
-   LAYOUT: one column, tabs fixed at the bottom for thumbs */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a110c);--ink:light-dark(#2b1a10,#f6ece4);--card:light-dark(#f8f2ed,#261a13);--line:light-dark(#e8dbd0,#3e2d22);--muted:light-dark(#76604f,#bfa898);--band:#5a2e17;--acc:#d2401f;--hob:light-dark(#21628f,#7fb6e0);--air:light-dark(#7a4bb5,#c3a3ec);--mic:light-dark(#2f7d5c,#86d1ae);--rest:light-dark(#9a6a12,#e5b45a)}
+/* VOICE: a calm friend in the kitchen, short sentences
+   IDEA: white enamel roasting tin with a blue rim
+   PICTURE: the dishes as bars, all landing at dinner time
+   COLOUR and TYPE: enamel white, cobalt, mustard only for "do this now". Archivo, narrow for times
+   LAYOUT: one flow (menu, plan, cook). One thing to do per screen, buttons under the thumb */
+@font-face{font-family:Archivo;src:url(fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1433);--ink:light-dark(#14245c,#eef1ff);--soft:light-dark(#5a668f,#a5b0dc);--line:light-dark(#d9dff0,#263365);--tint:light-dark(#f0f3fc,#162152);--rim:light-dark(#1c3fae,#7d9bff);--onrim:light-dark(#fff,#0c1433);--must:#ffc81e;--onmust:#14245c;--red:light-dark(#c4231b,#ff8d80);--deep:light-dark(#14245c,#050a20)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
-h1,h2{font-family:Fraunces,Georgia,serif;margin:0;line-height:1.05;text-wrap:balance}
-h2{font-size:22px;margin-bottom:12px}
-.band{background:var(--band);color:#fff6ef;padding:20px max(5vw,16px) 22px}
-.hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
-.hd h1{font-size:clamp(30px,8vw,44px)}
-.hd p{margin:0;font-weight:600;opacity:.9}
-.next{margin-top:16px;background:rgba(255,255,255,.1);border-radius:16px;padding:14px 16px}
-.next .clk{font:800 clamp(40px,12vw,60px)/1 Fraunces,serif;font-variant-numeric:tabular-nums}
-.next .lbl{font-size:14px;opacity:.8;margin-top:8px}
-.next .what{font-size:20px;font-weight:700;margin-top:2px}
-.next .when{color:#ffc9b8;font-weight:600}
-main{max-width:720px;margin:0 auto;padding:18px max(4vw,14px)}
-section.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px}
-.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
-.fld{display:grid;gap:6px}.fld>span{font-size:14px;color:var(--muted);font-weight:600}
-input[type=time],input[type=number],input[type=text]{font:inherit;font-size:20px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%;min-height:56px}
-input:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-button{font:inherit;cursor:pointer;color:inherit}
-.step{display:flex;align-items:center;gap:10px}
-.step button{width:56px;height:56px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-size:28px;font-weight:700}
-.step b{font-size:28px;min-width:36px;text-align:center}
-.meat{border-top:1px solid var(--line);padding:12px 0}.meat:first-of-type{border-top:0}
-.tick{display:flex;align-items:center;gap:14px;min-height:52px;font-size:19px;font-weight:700;cursor:pointer}
-.tick input,.chip input{position:absolute;opacity:0;pointer-events:none}
-.tick span::before{content:"";display:inline-block;width:30px;height:30px;border-radius:9px;border:2px solid var(--muted);vertical-align:-8px;margin-right:12px;background:var(--bg)}
-.tick input:checked+span::before{background:var(--acc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/22px no-repeat;border-color:var(--acc)}
-.tick input:focus-visible+span::before{outline:3px solid var(--acc);outline-offset:2px}
-.tick.small{font-size:17px;min-height:48px}
-.opts{display:grid;gap:10px;padding:4px 0 6px 44px}
-.hint{color:var(--muted);font-size:15px;margin:0}
-.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.seg button{min-height:52px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:700;font-size:16px}
-.seg button.sel{background:var(--acc);border-color:var(--acc);color:#fff}
-.chips{display:flex;flex-wrap:wrap;gap:10px}
-.chip{position:relative;cursor:pointer}
-.chip span{display:flex;align-items:center;min-height:52px;padding:0 18px;border-radius:999px;border:2px solid var(--line);background:var(--bg);font-weight:600}
-.chip input:checked+span{background:var(--acc);border-color:var(--acc);color:#fff}
-.chip input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
-.big{display:block;width:100%;min-height:64px;border-radius:16px;border:0;font-size:20px;font-weight:700;background:var(--acc);color:#fff;margin:8px 0}
-.alarmbtn{text-align:center;line-height:64px;text-decoration:none;background:var(--ink);color:var(--bg)}
-.big.stop{background:var(--ink);color:var(--bg)}
-.ghost{background:none;border:2px solid var(--line);border-radius:14px;min-height:52px;padding:0 18px;font-weight:600;width:100%;margin-top:8px}
-.note{background:light-dark(#fff1e6,#3a2416);border-left:4px solid var(--acc);padding:12px 14px;border-radius:10px;margin:0 0 12px;font-size:16px}
-.tl{list-style:none;margin:16px 0;padding:0}
-.st{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line)}
-.st .cd{display:block;font:700 14px/1.3 Inter,sans-serif;color:var(--acc);font-variant-numeric:tabular-nums}
-.st time{font:800 24px/1.1 Fraunces,serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-.st p{margin:4px 0 0;font-size:18px;font-weight:600}
-.st.due{background:light-dark(#fff1e6,#3a2416);margin:0 -12px;padding:14px 12px;border-radius:14px;border-top-color:transparent}
-.st.due time{color:var(--acc)}
-.st.done{opacity:.45}.st.done p{text-decoration:line-through}
-.tag{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;border:1.5px solid currentColor}
-.t-Oven{color:var(--acc)}.t-Hob{color:var(--hob)}.t-Airfryer{color:var(--air)}.t-Microwave{color:var(--mic)}.t-Rest,.t-Carve,.t-Serve{color:var(--rest)}.t-Prep{color:var(--muted)}
-.acts{display:flex;gap:8px;margin-top:10px}
-.tbtn{flex:1;min-height:56px;border-radius:14px;border:2px solid var(--ink);background:var(--bg);font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
-.tbtn.run{background:var(--ink);color:var(--bg)}
-.tbtn.ring{background:var(--acc);border-color:var(--acc);color:#fff;animation:pulse 1s infinite}
-.ios{display:flex;align-items:center;justify-content:center;min-height:56px;padding:0 12px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap}
-.how{margin-top:6px}.how summary{min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--acc);cursor:pointer}.how p{font-weight:400;font-size:16px}
-.setup{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 16px;margin:12px 0}.setup summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}.setup ol{padding-left:22px;margin:0 0 12px}.setup li{margin:6px 0}
-.dn{width:56px;min-height:56px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-size:24px;font-weight:700;margin-left:auto}
-.st.done .dn{background:var(--ink);color:var(--bg)}
-@keyframes pulse{50%{opacity:.6}}
-@media (prefers-reduced-motion:reduce){.tbtn.ring{animation:none}}
-.shop{list-style:none;padding:0;margin:0}
-.shop li{border-top:1px solid var(--line)}.shop li:first-child{border-top:0}
-.shop label{display:flex;gap:12px;align-items:center;min-height:56px;cursor:pointer}
-.shop .q{margin-left:auto;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
-.shop input{width:26px;height:26px;accent-color:var(--acc);flex:none}
-.shop input:checked~span{text-decoration:line-through;opacity:.5}
-.row{display:flex;gap:10px}.row .big{width:auto;padding:0 22px;margin:0}
-.favs{list-style:none;padding:0;margin:0}
-.favs li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
-.favs li div{flex:1 1 180px}.favs b{display:block;font-size:18px}.favs span{color:var(--muted);font-size:15px}
-.favs button{min-height:52px;padding:0 18px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-weight:700}
-.favs button.ghost{width:auto;margin:0}
-nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);z-index:5}
-nav button{min-height:60px;border-radius:14px;border:0;background:none;font-weight:700;font-size:16px;color:var(--muted)}
-nav button.sel{background:var(--band);color:#fff}
-#toast{position:fixed;left:12px;right:12px;top:12px;z-index:9;background:var(--acc);color:#fff;border-radius:18px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;gap:12px;align-items:center}
-#toast[hidden]{display:none}#toast p{margin:0;flex:1;font-size:19px;font-weight:700}
-#toast button{min-height:56px;padding:0 22px;border-radius:14px;border:0;background:#fff;color:var(--acc);font-weight:800;font-size:18px}
-.empty{text-align:center;color:var(--muted);padding:30px 10px}
-[data-view][hidden]{display:none}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Archivo,-apple-system,system-ui,sans-serif;overflow-x:clip;overscroll-behavior-y:none}
+h1,h2,p,ol,ul,dl{margin:0;padding:0}ol,ul{list-style:none}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--rim);outline-offset:2px;border-radius:6px}
+.n{font-stretch:80%;font-variant-numeric:tabular-nums}
+#app{max-width:620px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 20px calc(env(safe-area-inset-bottom) + 118px)}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:14px}
+.top b{font-weight:750;font-size:18px}
+.lnk{flex:none;min-height:44px;padding:0 2px;font-weight:600;color:var(--rim);white-space:nowrap}
+.lnk+.lnk{margin-left:18px}
+/* the sentence */
+.say{margin:14px 0 0;padding:0 0 18px;border-bottom:3px solid var(--rim)}
+.say h1{font-weight:750;font-size:19px;color:var(--soft);line-height:1.2}
+.say .big{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.say input[type=time]{appearance:none;-webkit-appearance:none;border:0;background:none;padding:0;margin:0;font-weight:780;font-stretch:74%;font-size:88px;line-height:1;height:92px;width:auto;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.say input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}.say input[type=time]::-webkit-calendar-picker-indicator{display:none}.say input[type=time]::-webkit-datetime-edit-fields-wrapper,.say input[type=time]::-webkit-datetime-edit{padding:0}
+.say .when{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.pick{position:relative;display:inline-flex;align-items:center;height:48px;border-radius:10px;background:var(--tint);font-weight:650}
+.pick select{appearance:none;-webkit-appearance:none;background:none;border:0;height:48px;padding:0 38px 0 16px;font-weight:650;border-radius:10px}
+.pick svg{position:absolute;right:14px;pointer-events:none}
+.pick button{width:48px;height:48px;font-size:26px;font-weight:500;line-height:1}.pick span{min-width:78px;text-align:center}
+.msg{margin-top:14px;font-weight:600}.msg.bad{color:var(--red)}.msg button{font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:32px;color:inherit}
+.quick{display:flex;gap:8px;overflow-x:auto;margin:18px -20px 0;padding:0 20px;scrollbar-width:none}.quick::-webkit-scrollbar{display:none}
+.quick button{flex:none;height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:22px;font-weight:600}
+h2{font-size:15px;font-weight:650;color:var(--soft);margin:30px 0 2px}
+/* menu rows */
+.row{border-bottom:1px solid var(--line)}
+.tick{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;text-align:left;font-size:19px;font-weight:550}
+.tick i{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid light-dark(#aab4d6,#4b5a96);display:grid;place-items:center}
+.tick[aria-pressed=true]{font-weight:720}.tick[aria-pressed=true] i{background:var(--rim);border-color:var(--rim)}
+.tick svg{opacity:0}.tick[aria-pressed=true] svg{opacity:1}
+.tick .r{margin-left:auto;font-size:17px;font-weight:600;color:var(--soft)}
+.more{padding:0 0 16px 40px;display:grid;gap:12px}
+.more small{font-size:15px;color:var(--soft)}
+.kg{display:grid;grid-template-columns:auto 1fr;align-items:end;column-gap:12px}.kg output{font-size:40px;line-height:1;font-weight:760;font-stretch:76%;font-variant-numeric:tabular-nums}.kg output small{font-size:20px;color:inherit;font-weight:650;margin-left:3px}
+.sl{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;margin-left:-8px}.sl button{height:44px;font-size:28px;color:var(--rim);font-weight:500}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px;background:none;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(var(--rim),var(--rim)) 0/var(--v,50%) 100% no-repeat,var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-12px;border-radius:50%;background:var(--bg);border:3px solid var(--rim)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--bg);border:3px solid var(--rim)}
+.seg{display:inline-flex;background:var(--tint);border-radius:10px;padding:3px;justify-self:start;max-width:100%}
+.seg button{height:42px;padding:0 16px;border-radius:8px;font-weight:600;font-size:16px;color:var(--soft);white-space:nowrap}.seg button[aria-pressed=true]{background:var(--rim);color:var(--onrim)}
+.chk{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:600;font-size:16px;text-align:left}
+.sw{flex:none;width:46px;height:28px;border-radius:14px;background:light-dark(#c3cbe4,#3a4882);position:relative;transition:background .15s}.sw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+[aria-pressed=true]>.sw{background:var(--rim)}[aria-pressed=true]>.sw::after{left:21px}
+.mins{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600}.mins input{width:84px;height:46px;border:1.5px solid var(--line);border-radius:10px;background:none;text-align:center;font-size:18px;font-weight:700}
+/* bottom bar */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:4;background:var(--bg);border-top:1px solid var(--line);padding:12px 20px calc(env(safe-area-inset-bottom) + 12px)}
+.bar>div{max-width:580px;margin:0 auto;display:flex;gap:12px;align-items:center}
+.go{flex:1;min-height:58px;border-radius:12px;background:var(--rim);color:var(--onrim);font-size:19px;font-weight:720;padding:6px 14px}
+.go:active{transform:scale(.985)}.go[disabled]{opacity:.35}
+.sub{flex:none;font-weight:600;font-size:15px;color:var(--soft);line-height:1.25}.sub b{display:block;color:var(--ink);font-size:22px;font-stretch:78%;font-variant-numeric:tabular-nums}
+/* plan */
+.tabs{display:flex;gap:24px;border-bottom:1px solid var(--line);margin:8px 0 0}.tabs button{height:48px;font-weight:650;color:var(--soft);border-bottom:3px solid transparent}.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--rim)}
+.gantt{margin:18px 0 6px;position:relative}
+.ax{position:relative;height:22px;margin-left:112px;font-size:13px;font-weight:600;color:var(--soft)}.ax span{position:absolute;transform:translateX(-50%)}.ax span:last-child{transform:translateX(-100%);color:var(--ink);font-weight:750}
+.g{display:grid;grid-template-columns:104px 1fr;gap:8px;align-items:center;height:27px;font-size:14px;font-weight:600}.g>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g div{position:relative;height:100%;border-right:2px solid var(--ink)}.g u{position:absolute;top:5px;bottom:5px;border-radius:3px;min-width:4px;background:var(--rim)}
+.g .rest{background:repeating-linear-gradient(115deg,var(--line) 0 3px,transparent 3px 7px);border-radius:0 3px 3px 0}
+.g .Hob{background:var(--must)}.g .Airfryer{background:light-dark(#7fa0f5,#4263c9)}.g .Microwave{background:var(--soft)}
+.key{display:flex;gap:6px 16px;flex-wrap:wrap;margin:10px 0 0;font-size:14px;color:var(--soft);font-weight:600}.key i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px}
+.note{border-left:4px solid var(--must);padding:2px 0 2px 14px;margin:16px 0 0;font-size:16px}.note button{font-weight:700;color:var(--rim);min-height:36px}
+.mo{display:grid;grid-template-columns:72px 1fr;gap:12px;padding:16px 0;border-bottom:1px solid var(--line)}
+.mo time{font-weight:760;font-size:25px;line-height:1.15;font-stretch:76%;font-variant-numeric:tabular-nums}.mo time small{display:block;font-size:14px;font-stretch:100%;font-weight:650;color:var(--soft)}
+.mo li+li{margin-top:12px}.mo b{font-weight:680;font-size:18px;line-height:1.25;display:block}.mo p{font-size:16px;color:var(--soft)}
+.mo .ts{display:block;font-size:16px;color:var(--soft)}
+.done b{text-decoration:line-through;text-decoration-thickness:1.5px;font-weight:550}.done{opacity:.55}
+.sh{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;border-bottom:1px solid var(--line);text-align:left;font-size:18px}.sh i{flex:none;width:24px;height:24px;border-radius:6px;border:2px solid light-dark(#aab4d6,#4b5a96);display:grid;place-items:center}.sh svg{opacity:0}.sh[aria-pressed=true] i{background:var(--rim);border-color:var(--rim)}.sh[aria-pressed=true] svg{opacity:1}.sh[aria-pressed=true] span{text-decoration:line-through;opacity:.55}.sh em{flex:none;margin-left:auto;font-style:normal;font-weight:700;white-space:nowrap}
+/* cook */
+.cook #app{padding-top:0;padding-bottom:calc(env(safe-area-inset-bottom) + 40px)}
+.now{margin:0 -20px;padding:calc(env(safe-area-inset-top) + 8px) 20px 22px;background:var(--deep);color:#fff;transition:background .25s}
+.now.due{background:var(--must);color:var(--onmust)}
+.now .top .lnk{color:inherit}.now .top b{font-size:20px;font-stretch:80%;font-variant-numeric:tabular-nums}
+.cd{font-weight:780;font-stretch:72%;font-size:clamp(96px,31vw,150px);line-height:.95;font-variant-numeric:tabular-nums;margin:14px 0 4px;letter-spacing:-.01em}
+.now h1{font-size:28px;line-height:1.15;font-weight:740;text-wrap:balance}.now .u{font-size:17px;font-weight:600;opacity:.8}
+.job{display:grid;grid-template-columns:44px 1fr;gap:14px;width:100%;text-align:left;padding:14px 0;border-top:1.5px solid rgba(20,36,92,.2);align-items:start}
+.job i{width:44px;height:44px;border-radius:50%;border:3px solid currentColor;display:grid;place-items:center}.job svg{opacity:0}
+.job b{display:block;font-size:clamp(23px,6.6vw,29px);line-height:1.12;font-weight:760;padding-top:7px;text-wrap:balance}.job span span{display:block;margin-top:6px;font-size:18px;line-height:1.38;font-weight:500}
+.job[aria-pressed=true]{opacity:.5}.job[aria-pressed=true] svg{opacity:1}.job[aria-pressed=true] span span{display:none}
+.now .lbl{font-weight:700;margin:12px 0 10px;font-size:18px}.now .lbl em{font-style:normal;font-weight:600;opacity:.75}
+.all{width:100%;min-height:60px;border-radius:12px;background:var(--onmust);color:#fff;font-size:20px;font-weight:720;margin-top:10px}
+.need{display:block;text-align:left;margin-top:-6px;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:3px;margin-left:58px}
+.stat{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:16px;font-weight:600}.stat .lnk{min-height:36px}
+.on{padding:12px 0;border-bottom:1px solid var(--line)}.on div{display:flex;justify-content:space-between;gap:12px;font-weight:650;font-size:18px}.on div span:last-child{font-stretch:80%;font-variant-numeric:tabular-nums}.on small{color:var(--soft);font-weight:600;font-size:15px}
+.on meter{display:none}.pr{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}.pr u{display:block;height:100%;background:var(--rim)}
+.end{display:flex;gap:12px;margin-top:26px}.end button{flex:1;min-height:52px;border:1.5px solid var(--line);border-radius:12px;font-weight:650}
+/* sheets */
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:620px;background:var(--bg);color:var(--ink);border-radius:20px 20px 0 0;max-height:88dvh;overflow:auto}
+dialog::backdrop{background:rgba(5,10,32,.55)}dialog>div{padding:24px 20px calc(env(safe-area-inset-bottom) + 20px);display:grid;gap:14px}
+dialog h1:focus{outline:0}dialog h1{font-size:26px;font-weight:750;line-height:1.15;text-wrap:balance}dialog .go{width:100%}dialog .alt{min-height:50px;font-weight:650;color:var(--rim);width:100%}
+dialog ol{counter-reset:a;display:grid;gap:12px}dialog ol li{counter-increment:a;padding-left:36px;position:relative}dialog ol li::before{content:counter(a);position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--tint);font-size:14px;font-weight:750;display:grid;place-items:center}
+.set{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:56px;border-bottom:1px solid var(--line);font-weight:600;width:100%;text-align:left}
+.set small{display:block;font-weight:500;color:var(--soft);font-size:15px}
+dialog input[type=text]{width:100%;height:54px;border:1.5px solid var(--line);border-radius:12px;background:none;padding:0 16px;font-size:18px}
+#toast{position:fixed;left:20px;right:20px;bottom:calc(env(safe-area-inset-bottom) + 20px);z-index:8;max-width:580px;margin:0 auto;background:var(--deep);color:#fff;border-radius:12px;padding:6px 8px 6px 18px;display:flex;align-items:center;justify-content:space-between;min-height:54px;font-weight:600;box-shadow:0 6px 24px rgba(5,10,32,.3)}
+#toast[hidden]{display:none}#toast button{min-height:44px;padding:0 14px;font-weight:750;color:var(--must)}
+body:not(.cook) #toast{bottom:calc(env(safe-area-inset-bottom) + 96px)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:350px){.say input[type=time]{font-size:74px;height:78px}}
 </style></head><body>
-<header class="band">
-  <div class="hd"><h1>Roast planner</h1><p id="sum"></p></div>
-  <div class="next" id="next"></div>
-</header>
-<main>
-  <div data-view="menu" id="menu"></div>
-  <div data-view="plan" id="plan" hidden></div>
-  <div data-view="shop" id="shop" hidden></div>
-  <div data-view="saved" id="saved" hidden></div>
-</main>
-<nav>
-  <button data-tab="menu" class="sel">Menu</button>
-  <button data-tab="plan">Plan</button>
-  <button data-tab="shop">Shopping</button>
-  <button data-tab="saved">Saved</button>
-</nav>
-<div id="toast" hidden role="alert"><p></p><button id="tok">OK</button></div>
-<script>
-{
-const $=s=>document.querySelector(s);
-const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const SK='roastPlanner.v1',FK='roastPlanner.favs';
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const hm=d=>new Date(d).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
-
-const MEATS=[
- {id:'beef',name:'Beef',pp:250,rest:30,dn:true,roll:true,core:(d,r)=>r?75:{rare:52,medium:60,well:70}[d],calc:(kg,d)=>({sear:20,st:220,t:160,mins:Math.round(kg*{rare:40,medium:50,well:60}[d])})},
- {id:'lamb',name:'Lamb',pp:350,rest:20,dn:true,roll:true,core:(d,r)=>r?75:{rare:55,medium:60,well:70}[d],calc:(kg,d)=>({sear:20,st:220,t:170,mins:Math.round(kg*{rare:40,medium:50,well:60}[d])})},
- {id:'pork',name:'Pork',pp:300,rest:20,crack:true,safe:1,core:()=>75,calc:kg=>({sear:30,st:220,t:170,mins:Math.round(kg*70)})},
- {id:'chicken',name:'Chicken',pp:400,rest:15,poultry:true,safe:1,core:()=>75,calc:kg=>({sear:0,st:180,t:180,mins:Math.round(kg*40+20)})},
- {id:'turkey',name:'Turkey',pp:500,rest:45,poultry:true,safe:1,core:()=>75,calc:kg=>({sear:0,st:160,t:160,mins:Math.round(kg<4.5?kg*40+20:kg<=6.5?kg*40:kg*35)})},
- {id:'gammon',name:'Gammon',pp:225,rest:15,glaze:true,safe:1,core:()=>75,calc:kg=>({sear:0,st:160,t:160,mins:Math.round(kg*60+30)})},
- {id:'duck',name:'Duck',pp:500,rest:15,poultry:true,safe:1,core:()=>75,calc:kg=>({sear:0,st:170,t:170,mins:Math.round(kg*50+20)})},
- {id:'nut',name:'Nut roast',fixed:true,rest:10,calc:()=>({sear:0,st:180,t:180,mins:Math.max(10,+S.opt.nutMins||45)})}
-];
-const SIDES=[
- {id:'roast',name:'Roast potatoes',g:'Potatoes',shop:[['Potatoes (Maris Piper or King Edward)',250,'g'],['Goose fat or oil',1,'jar',1]]},
- {id:'mash',name:'Mash',g:'Potatoes',shop:[['Potatoes (Maris Piper or King Edward)',200,'g'],['Butter',15,'g'],['Milk',30,'ml']]},
- {id:'parsnips',name:'Roast parsnips',g:'Veg',shop:[['Parsnips',100,'g']]},
- {id:'carrots',name:'Carrots',g:'Veg',shop:[['Carrots',80,'g']]},
- {id:'honeycarrots',name:'Honey-roast carrots',g:'Veg',shop:[['Carrots',100,'g'],['Honey',1,'jar',1]]},
- {id:'broccoli',name:'Broccoli',g:'Veg',shop:[['Broccoli',80,'g']]},
- {id:'cauli',name:'Cauliflower cheese',g:'Veg',shop:[['Cauliflower',.25,''],['Mature cheddar',25,'g'],['Milk',100,'ml'],['Butter',8,'g'],['Plain flour',8,'g']]},
- {id:'peas',name:'Peas',g:'Veg',shop:[['Frozen peas',70,'g']]},
- {id:'beans',name:'Green beans',g:'Veg',shop:[['Green beans',70,'g']]},
- {id:'sprouts',name:'Sprouts',g:'Veg',shop:[['Brussels sprouts',80,'g']]},
- {id:'cabbage',name:'Red cabbage',g:'Veg',shop:[['Red cabbage',.15,''],['Cooking apple',.25,'']]},
- {id:'stuffing',name:'Stuffing',g:'Extras',shop:[['Stuffing mix',1/6,'box']]},
- {id:'pigs',name:'Pigs in blankets',g:'Extras',shop:[['Chipolatas',3,''],['Streaky bacon',1.5,'rasher']]},
- {id:'yorkies',name:'Yorkshire puddings',g:'Extras',shop:[['Plain flour',27,'g'],['Eggs',2/3,''],['Milk',40,'ml'],['Vegetable oil',1,'bottle',1]]},
- {id:'gravy',name:'Gravy',g:'Extras',shop:[['Gravy granules or stock pot',1,'tub',1]]}
-];
-function defTime(){const d=new Date(Date.now()+3*36e5);d.setMinutes(d.getMinutes()<30?30:60,0,0);return hm(d)}
-function fresh(){const meats={};MEATS.forEach(m=>meats[m.id]={on:m.id=='beef',kg:m.id=='beef'?'1.5':'',done:'medium',crackling:true});
- const sides={};['roast','parsnips','carrots','broccoli','yorkies','gravy'].forEach(k=>sides[k]=true);
- return {time:defTime(),people:4,meats,sides,opt:{},done:{},timers:{},rang:{},alerted:{},got:{},cooking:false,tab:'menu'}}
-const S=Object.assign(fresh(),LS.get(SK)||{});
-const OPTD={roast:'oven',parsnips:'oven',honeycarrots:'oven',pigs:'air',stuffing:'air',stuffType:'fresh',yorkType:'home',yorkMins:5,stuffMins:30,nutMins:45};S.opt=Object.assign({},OPTD,S.opt||{});
-const save=()=>LS.set(SK,S);
-const changed=()=>{if(S.phone)S.phoneStale=1};
-const resetRun=()=>{S.phone=0;S.phoneStale=0;S.done={};S.timers={};S.rang={};S.alerted={}};
-
-function serve(){const [h,m]=(S.time||'18:00').split(':').map(Number);const d=new Date();d.setHours(h||0,m||0,0,0);if(d-Date.now()<-4*36e5)d.setDate(d.getDate()+1);return d.getTime()}
-
-function plan(){
- const st=[],notes=[],cnt={},sd=S.sides,o=S.opt,p=S.people;
- const add=(off,dur,app,text,item,x={})=>{cnt[item]=(cnt[item]||0)+1;const s={off:Math.round(off),dur:Math.round(dur),app,text,item,key:item+cnt[item],...x};st.push(s);return s};
- const prep=(deadline,work,text,item,x={})=>add(deadline+work,0,'Prep',`${text} (about ${work} min)`,item,{work,flex:1,...x});
- const link=(pr,cook,gap=0)=>{pr.dep=cook;pr.gap=gap};
- const on=MEATS.filter(m=>S.meats[m.id].on),carve=on.length?10:0,temps=new Set();
- let U=null,first=0,preT=0,ovenFirst=0;
- on.forEach(m=>{const v=S.meats[m.id],kg=m.fixed?1:parseFloat(v.kg),rolled=m.roll&&v.rolled,done=rolled?'well':v.done;
-  if(!m.fixed&&!(kg>0)){notes.push(`Enter a weight for the ${m.name.toLowerCase()} to add it to the plan.`);return}
-  if(!m.fixed&&(kg<0.3||kg>12)){notes.push(`${kg} kg of ${m.name.toLowerCase()} looks wrong. Check the weight is in kilograms (e.g. 1.5).`);if(kg<0.3)return}
-  const c=m.calc(kg,done),total=c.sear+c.mins,out=carve+m.rest,inn=out+total,n=m.name.toLowerCase(),ck=m.crack&&v.crackling;
-  temps.add(c.t);
-  if(!m.fixed)add(inn+(m.poultry?30:60),0,'Prep',`Take the ${n} out of the fridge, pat dry and season`+(ck?'. Score the skin, pat it bone dry and rub with salt.':'')+(m.id=='duck'?'. Prick the skin all over.':''),m.id);
-  add(inn,c.sear||total,'Oven',c.sear?`${m.name} in at ${c.st}°C fan to brown${ck?' and blister the crackling':''} (${total} min in total for ${kg} kg)`:`${m.name} in at ${c.t}°C fan${m.fixed?` (${total} min, as on the pack)`:` (${total} min for ${kg} kg)`}${m.glaze?', wrapped loosely in foil':''}`,m.id,{big:1});
-  if(c.sear)add(inn-c.sear,c.mins,'Oven',`Turn the oven down to ${c.t}°C fan for the ${n}`,m.id);
-  if(m.glaze)add(out+20,20,'Oven','Unwrap the gammon, score the fat, brush on the glaze and put back uncovered',m.id);
-  const chk=m.fixed?'Check it’s piping hot all the way through.':m.safe||rolled?`Check the thickest part with a thermometer (not touching bone): it must read at least ${m.core(done,rolled)}°C and the juices must run clear with no pink. If not, put it back for 10 min and check again.`:`Check the thickest part with a thermometer: about ${m.core(done)}°C for ${done=='well'?'well done':done}.`;
-  add(out,m.rest,'Rest',`${m.name} out. ${chk} Then cover loosely with foil and rest.`,m.id,{big:1});
-  if(ck)add(out-5,8,'Air fryer','Crackling not crisp yet? Slice it off and crisp in the air fryer at 200°C',m.id,{pin:1,end:'Crackling out of the air fryer'});
-  if(inn>first){first=inn;preT=c.sear?c.st:c.t}
-  U=U==null?out:Math.min(U,out);
- });
- if(temps.size>1)notes.push(`Your meats like different temperatures (${[...temps].join(' and ')}°C fan). The plan follows the first one in, so check each with a meat thermometer before it comes out.`);
- const ovenRP=sd.roast&&o.roast=='oven',ovenPa=sd.parsnips&&o.parsnips=='oven',ovenHc=sd.honeycarrots&&o.honeycarrots=='oven',ovenPigs=sd.pigs&&o.pigs=='oven',ovenSt=sd.stuffing&&o.stuffing=='oven',homeY=sd.yorkies&&o.yorkType=='home';
- let up=U;
- if(up!=null&&homeY&&up<34){up=34;notes.push('The oven goes up a few minutes before the meat comes out so the Yorkshire tin gets smoking hot. That won’t hurt the meat.')}
- const rin=need=>{if(up==null)return 5+need;const hot=up-5;return hot>=need?5+need:Math.round(up+(need-hot)/0.6)};
- const hot=ovenRP||ovenPa||ovenHc||ovenPigs||ovenSt||sd.yorkies;
- if(up!=null&&hot)add(up,0,'Oven','Turn the oven up to 200°C fan','oven',{big:1});
- if(sd.roast){const air=o.roast=='air',i=air?33:rin(60),boil=i+(air?12:20);ovenFirst=Math.max(ovenFirst,air?0:i+11);
-  add(boil+12,0,'Hob','Put a large pan of salted water on to boil for the potatoes (a kettle speeds it up)','roast');
-  prep(boil,Math.max(10,Math.ceil(2.5*p)),'Peel the potatoes and cut into even, egg-sized chunks','roast');
-  add(boil,10,'Hob','Potatoes into the boiling water to parboil','roast');
-  if(!air)add(boil-10+1,0,'Oven','Fat into a roasting tin and into the oven to get hot','roast');
-  add(boil-10,0,'Prep','Drain the potatoes, let them steam for 2 min, then shake in the pan to rough up the edges','roast');
-  if(air){add(i,i-5,'Air fryer','Toss the potatoes in 1 tbsp oil and into the air fryer at 200°C. Shake every 10 min','roast',{chain:1,end:'Roast potatoes out. Sprinkle with salt'});if(p>4)notes.push('An air fryer basket holds roast potatoes for about 4. For more people, roast them in the oven or cook two batches.')}
-  else{add(i,i-5,'Oven','Potatoes into the hot fat, turn to coat, and back in the oven','roast',{big:1,how:'Carefully tip the potatoes into the hot fat (it should sizzle), turn each one so it’s coated, and spread them out in a single layer so they crisp rather than steam.'});
-   add(Math.round((i+5)/2),0,'Oven','Turn the roast potatoes','roast');add(5,0,'Oven','Roast potatoes out. Sprinkle with salt','roast')}}
- if(sd.mash){add(57,0,'Hob','Put a pan of salted water on to boil for the mash','mash');prep(45,Math.max(8,Math.ceil(2*p)),'Peel and chop the potatoes for mash','mash');add(45,20,'Hob','Mash potatoes into the boiling water. Simmer until a knife slides in easily','mash',{end:'Drain the potatoes, mash with butter and milk, lid on to keep warm'})}
- const veg=(id,name,how)=>{const air=o[id]=='air',i=air?25:rin(40);ovenFirst=Math.max(ovenFirst,air?0:i);
-  const vp=prep(i,Math.max(6,Math.ceil(1.5*p)),how,id);
-  const vc=add(i,i-5,air?'Air fryer':'Oven',`${name} in ${air?'the air fryer at 190°C':'the oven'} with a little oil${air?'. Shake halfway':''}`,id,{end:`${name} out`});link(vp,vc);return {air}};
- if(sd.parsnips)veg('parsnips','Parsnips','Peel the parsnips, quarter lengthways and cut out any woody core');
- if(sd.honeycarrots){const r=veg('honeycarrots','Carrots','Peel the carrots and halve lengthways for roasting');add(r.air?10:15,0,r.air?'Air fryer':'Oven','Drizzle honey over the roasting carrots','honeycarrots')}
- const boil=(id,water,dl,work,prepTxt,cook,cookTxt,endTxt)=>{add(dl+10,0,'Hob',`Put a pan of water on to boil for the ${water}`,id);prep(dl,work,prepTxt,id);add(dl,cook,'Hob',cookTxt,id,{end:endTxt})};
- if(sd.carrots)boil('carrots','carrots',20,Math.max(5,Math.ceil(1.5*p)),'Peel and slice the carrots',12,'Carrots into the boiling water','Drain the carrots, lid on to keep warm');
- if(sd.broccoli)boil('broccoli','broccoli',11,3+Math.ceil(p/2),'Cut the broccoli into florets',6,'Broccoli into the boiling water','Drain the broccoli');
- if(sd.beans)boil('beans','green beans',11,3+Math.ceil(p/2),'Top and tail the green beans',6,'Green beans into the boiling water','Drain the green beans');
- if(sd.sprouts)boil('sprouts','sprouts',13,Math.max(5,Math.ceil(2*p)),'Trim the sprouts and halve any big ones',8,'Sprouts into the boiling water','Drain the sprouts');
- if(sd.cauli){const n=Math.ceil(p/4);ovenFirst=Math.max(ovenFirst,35);
-  boil('cauli','cauliflower',66,4+2*n,'Cut the cauliflower into florets',5,'Cauliflower into the boiling water for 5 min','Drain the cauliflower well and put it in an ovenproof dish');
-  add(55,10,'Hob','Make the cheese sauce','cauli',{busy:10,how:`Melt ${30*n} g butter, stir in ${30*n} g plain flour for 1 min, then whisk in ${400*n} ml milk a little at a time. Simmer, stirring, until thick. Off the heat, stir in ${75*n} g of the cheddar.`,end:'Pour the sauce over the cauliflower and scatter the rest of the cheese on top'});
-  add(35,30,'Oven','Cauliflower cheese into the oven','cauli',{end:'Cauliflower cheese out, bubbling and golden'})}
- if(sd.peas)add(8,4,'Microwave','Peas in the microwave, covered, with a splash of water','peas',{end:'Stir the peas, check they’re piping hot and drain'});
- if(sd.cabbage){prep(60,10,'Shred the red cabbage and grate the apple','cabbage');add(60,50,'Hob','Red cabbage on low with the apple, a splash of vinegar and a spoon of sugar, lid on. Stir now and then','cabbage',{end:'Red cabbage off the heat, lid on'})}
- if(sd.stuffing){const air=o.stuffing=='air',fz=o.stuffType=='frozen',m=fz?Math.max(5,+o.stuffMins||30):air?18:25,start=5+m;if(!air)ovenFirst=Math.max(ovenFirst,start);
-  const sp=fz?null:prep(start+5,10,'Make up the stuffing and roll into balls','stuffing');
-  const sc=add(start,m,air?'Air fryer':'Oven',fz?`Frozen stuffing into the ${air?'air fryer':'oven'} (${m} min, as on the pack)`:`Stuffing balls into the ${air?'air fryer at 180°C':'oven'}`,'stuffing',{end:'Stuffing out. Check it’s piping hot in the middle'});if(sp)link(sp,sc,5)}
- if(sd.pigs){const air=o.pigs=='air',m=air?16:30;if(!air)ovenFirst=Math.max(ovenFirst,5+m);const pp=prep(5+m,4+Math.ceil(p/2),'Wrap each chipolata in half a rasher of streaky bacon','pigs');
-  const pc=add(5+m,m,air?'Air fryer':'Oven',`Pigs in blankets into the ${air?'air fryer at 180°C. Turn halfway':'oven, turning halfway'}`,'pigs',{end:'Pigs in blankets out. Cut one open: no pink in the sausage'});link(pp,pc)}
- if(sd.yorkies){if(homeY){const pud=2*p,eggs=Math.ceil(pud/3),tins=Math.ceil(pud/12);ovenFirst=Math.max(ovenFirst,34);
-   prep(80,10,'Make the Yorkshire batter and leave it to rest','yorkies',{big:1,how:`For ${pud} puddings: whisk ${eggs} eggs, ${35*eggs} g plain flour and a pinch of salt into a smooth paste, then whisk in ${50*eggs} ml milk until it’s like single cream. Leave it to rest for at least 30 min (the fridge is fine).`});
-   add(34,10,'Oven',`1 tsp oil into each hole of the Yorkshire tin${tins>1?'s':''} and into the oven to get smoking hot`,'yorkies');
-   add(24,22,'Oven','Give the batter a stir and pour it into the hot tin quickly. Don’t open the door for 20 min','yorkies',{big:1,end:'Yorkshires out: tall, golden and crisp'})}
-  else{const m=Math.max(2,+o.yorkMins||5);add(3+m,m,'Oven',`Frozen Yorkshires into the oven (${m} min, as on the pack)`,'yorkies',{end:'Yorkshires out'})}}
- if(sd.gravy){const how='Pour off most of the fat from the meat tin, leaving the juices. Stir in 1 tbsp plain flour over a low heat, then gradually whisk in 500 ml hot stock. Simmer 5 to 10 min until it coats a spoon. (Or make up gravy granules as on the tub.)';
-  if(U!=null&&on.some(m=>!m.fixed)){add(U-3,10,'Hob','Make the gravy with the meat juices and stock','gravy',{busy:5,how,end:'Gravy off the heat'});add(4,2,'Microwave','Reheat the gravy until piping hot','gravy')}else add(15,10,'Hob','Make the gravy','gravy',{how:'Make up gravy granules or a stock pot as on the pack and simmer until thick.',end:'Gravy off the heat'})}
- 
- add(15,0,'Prep','Warm the plates','serve');
- const realMeat=on.some(m=>!m.fixed);if(on.length)add(carve,0,'Carve',realMeat?'Carve the meat':'Slice the nut roast','serve',{big:1,busy:8});
- add(0,0,'Serve','Dinner is served. Enjoy!','serve');
- st.forEach(s=>s.o0=s.off);
- ['Air fryer','Microwave'].forEach(app=>{const ts=st.filter(s=>s.app==app&&s.dur),placed=ts.filter(s=>s.pin);
-  ts.filter(s=>!s.pin).sort((a,b)=>(a.off-a.dur)-(b.off-b.dur)).forEach(s=>{let moved=false,hit;
-   while((hit=placed.find(p=>s.off>p.off-p.dur&&s.off-s.dur<p.off))){s.off=hit.off+s.dur;moved=true}
-   if(moved)s.text+=` (early to free the ${app.toLowerCase()}, keep warm under foil)`;placed.push(s)})});
- st.filter(s=>s.chain&&s.off>s.o0).forEach(c=>{const dl=c.off-c.o0;st.forEach(x=>{if(x!==c&&x.item==c.item&&x.o0>c.o0)x.off+=dl})});
- {st.filter(s=>s.dep).forEach(s=>s.off=s.dep.off+s.gap+s.work);
-  const fl=st.filter(s=>s.flex).sort((a,b)=>(a.off-a.work)-(b.off-b.work)),pl=st.filter(s=>s.busy).map(s=>({off:s.off,work:s.busy}));
-  fl.forEach(s=>{let hit;while((hit=pl.find(q=>s.off>q.off-q.work&&s.off-s.work<q.off)))s.off=hit.off+s.work;pl.push(s)})}
- st.filter(s=>s.end).forEach(s=>add(s.off-s.dur,0,s.app,s.end,s.item));
- {const ovs=st.filter(s=>s.app=='Oven');if(ovs.length){const fo=Math.max(...ovs.map(s=>s.off));add(fo+20,0,'Oven',`Preheat the oven to ${on.length&&first?preT:200}°C fan`,'oven')}}
- const af=st.filter(s=>s.app=='Air fryer'&&s.dur).length;if(af>=3)notes.push(`${af} things are booked into the air fryer, so some finish early and are kept warm under foil. Move one to the oven if there’s room.`);
- const peak=f=>{let mx=0;st.filter(f).forEach(a=>{const n=st.filter(f).filter(b=>b.off>a.off-a.dur&&b.off-b.dur<a.off).length;mx=Math.max(mx,n)});return mx};
- if(peak(x=>x.app=='Hob'&&x.dur)>4)notes.push('At the busiest point that’s more than four pans on the hob. Steam veg in one pan with a lid, or cook the peas in the microwave.');
- const ov=peak(x=>x.app=='Oven'&&x.dur>=15&&x.item!='oven');if(ov>=5)notes.push(`Up to ${ov} dishes are in the oven at once. Check it all fits, or move something to the air fryer.`);
- st.sort((a,b)=>b.off-a.off||b.dur-a.dur);
- return {steps:st,notes};
-}
-const short=t=>t.split(/[.(:]/)[0].replace(/^Crackling not crisp yet\? /,'').trim();
-function nudges(steps,sv){
- const items=[];
- steps.forEach(s=>{const t=sv-s.off*6e4;items.push({t,txt:short(s.text)});if(s.big)items.push({t:t-5*6e4,txt:short(s.text).replace(/^./,c=>c.toLowerCase()),pre:1})});
- items.sort((a,b)=>a.t-b.t);
- const g=[];items.forEach(i=>{let last=g[g.length-1];if(!last||i.t-last.t>=5*6e4)g.push(last={t:i.t,now:[],pre:[]});(i.pre?last.pre:last.now).push(i.txt)});
- return g.map(x=>({t:x.t,label:[...x.now,...(x.pre.length?['Coming up: '+x.pre.join(', ')]:[])].join(' · ')}));
-}
-function alarmsURL(){const {steps}=plan(),sv=serve(),now=Date.now();
- const mins=[...new Set(nudges(steps,sv).filter(n=>n.t>now+6e4).map(n=>Math.round((n.t-now)/6e4)))].filter(m=>m<1440);
- return {n:mins.length,url:'shortcuts://run-shortcut?name=Roast%20Timers&input=text&text='+encodeURIComponent(mins.join('\n'))}}
-let NG=[],ac=null,ringT=null,lock=null,wakeMsg='',delArm=-1;
-function chime(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state=='suspended')ac.resume();const t=ac.currentTime;[0,.3,.6,1.2,1.5,1.8].forEach(o=>{const g=ac.createGain(),os=ac.createOscillator();os.type='triangle';os.frequency.value=880;g.gain.setValueAtTime(.0001,t+o);g.gain.exponentialRampToValueAtTime(.6,t+o+.02);g.gain.exponentialRampToValueAtTime(.0001,t+o+.26);os.connect(g).connect(ac.destination);os.start(t+o);os.stop(t+o+.3)})}catch(e){}}
-function alarm(msg,quiet){const t=$('#toast');t.querySelector('p').textContent=msg;t.hidden=false;chime();try{navigator.vibrate&&navigator.vibrate([400,200,400,200,400])}catch(e){}
- try{if('Notification' in window&&Notification.permission=='granted')new Notification('Roast planner',{body:msg})}catch(e){}
- clearInterval(ringT);if(!S.phone)ringT=setInterval(chime,5000)}
-function stopRing(){clearInterval(ringT);ringT=null;$('#toast').hidden=true}
-async function wake(on){
- if(!on){try{lock&&lock.release()}catch(e){}lock=null;wakeMsg='';return}
- try{lock=await navigator.wakeLock.request('screen');wakeMsg='Screen will stay awake while cooking mode is on.'}
- catch(e){wakeMsg='Your phone wouldn’t let this page keep the screen awake. Set auto-lock to Never while you cook, and keep this page open so the alarms can sound.'}
- const w=$('#wake');if(w)w.textContent=wakeMsg}
-document.addEventListener('visibilitychange',()=>{if(S.cooking&&document.visibilityState=='visible')wake(true)});
-
-function rHead(){$('#sum').textContent=`Dinner at ${S.time} · ${S.people} ${S.people==1?'person':'people'}`}
-function rMenu(){const p=S.people;
- let h=`<section class="card"><h2>When are you eating?</h2><div class="row2"><label class="fld"><span>Dinner time</span><input type="time" id="time" value="${S.time}"></label><div class="fld"><span>People</span><div class="step"><button data-pp="-1" aria-label="Fewer people">−</button><b>${p}</b><button data-pp="1" aria-label="More people">+</button></div></div></div></section>`;
- if(S.cooking)h=`<p class="note">You’re cooking. Changes here re-plan the remaining steps straight away.</p>`+h;
- h+=`<section class="card"><h2>Meat</h2>`+MEATS.map(m=>{const v=S.meats[m.id];
-  return `<div class="meat"><label class="tick"><input type="checkbox" data-meat="${m.id}" ${v.on?'checked':''}><span>${m.name}</span></label>${v.on?`<div class="opts">${m.fixed?`<label class="fld"><span>Cooking time on the pack (min)</span><input type="number" inputmode="numeric" min="10" data-optn="nutMins" value="${esc(S.opt.nutMins)}"></label><p class="hint">At 180°C fan. About ${Math.ceil(p/6)} needed for ${p}.</p>`:`<label class="fld"><span>Weight in kg</span><input type="number" inputmode="decimal" step="0.1" min="0.3" data-kg="${m.id}" value="${esc(v.kg)}" placeholder="e.g. 1.5"></label><p class="hint">About ${(m.pp*p/1000).toFixed(1)} kg feeds ${p}</p>`}${m.dn?`<div class="seg">${['rare','medium','well'].map(d=>`<button data-done="${m.id}" data-v="${d}" class="${v.done==d?'sel':''}">${{rare:'Rare',medium:'Medium',well:'Well done'}[d]}</button>`).join('')}</div>`:''}${m.roll?`<label class="tick small"><input type="checkbox" data-rolled="${m.id}" ${v.rolled?'checked':''}><span>Rolled or stuffed joint</span></label>${v.rolled?'<p class="hint">Rolled joints must be cooked right through, so this one is planned well done.</p>':''}`:''}${m.crack?`<label class="tick small"><input type="checkbox" data-crack="${m.id}" ${v.crackling?'checked':''}><span>Crackling</span></label>`:''}</div>`:''}</div>`}).join('')+`</section>`;
- ['Potatoes','Veg','Extras'].forEach(g=>{h+=`<section class="card"><h2>${g}</h2><div class="chips">`+SIDES.filter(s=>s.g==g).map(s=>`<label class="chip"><input type="checkbox" data-side="${s.id}" ${S.sides[s.id]?'checked':''}><span>${s.name}</span></label>`).join('')+`</div></section>`});
- const seg=(k,opts)=>`<div class="seg">${opts.map(([v,l])=>`<button data-opt="${k}" data-v="${v}" class="${S.opt[k]==v?'sel':''}">${l}</button>`).join('')}</div>`;
- const OA=[['oven','Oven'],['air','Air fryer']],sd=S.sides,rows=[];
- if(sd.roast)rows.push(['Roast potatoes',seg('roast',OA)]);
- if(sd.parsnips)rows.push(['Roast parsnips',seg('parsnips',OA)]);
- if(sd.honeycarrots)rows.push(['Honey-roast carrots',seg('honeycarrots',OA)]);
- if(sd.pigs)rows.push(['Pigs in blankets',seg('pigs',OA)]);
- if(sd.stuffing)rows.push(['Stuffing',seg('stuffType',[['fresh','Homemade or mix'],['frozen','Frozen']])+seg('stuffing',OA)+(S.opt.stuffType=='frozen'?`<label class="fld"><span>Time on the pack (min)</span><input type="number" inputmode="numeric" min="5" data-optn="stuffMins" value="${esc(S.opt.stuffMins)}"></label>`:'')]);
- if(sd.yorkies)rows.push(['Yorkshire puddings',seg('yorkType',[['home','Homemade'],['frozen','Frozen']])+(S.opt.yorkType=='frozen'?`<label class="fld"><span>Time on the pack (min)</span><input type="number" inputmode="numeric" min="2" data-optn="yorkMins" value="${esc(S.opt.yorkMins)}"></label>`:'')]);
- if(rows.length)h+=`<section class="card"><h2>How to cook them</h2>${rows.map(([n,c])=>`<div class="meat"><b>${n}</b><div class="opts" style="padding-left:0;margin-top:8px">${c}</div></div>`).join('')}</section>`;
- h+=`<button class="big" data-tab="plan">See my plan</button>`;
- $('#menu').innerHTML=h}
-function rPlan(){const {steps,notes}=plan(),sv=serve(),now=Date.now();NG=nudges(steps,sv);
- if(steps.length<=2){$('#plan').innerHTML='<p class="empty">Tick some meat and sides on the Menu tab and your plan appears here.</p>';return}
- const late=steps.some(s=>sv-s.off*6e4<now-6e4&&!S.done[s.key])&&!S.cooking;
- let h=(S.phoneStale?'<p class="note">You changed the menu after starting the iPhone timers, so they no longer match. Clear them in the Clock app and press the iPhone button again.</p>':'')+notes.map(n=>`<p class="note">${n}</p>`).join('')+(late?'<p class="note">Some steps are already past. Tick off what you’ve done, or push dinner later on the Menu tab.</p>':'');
- h+=`<button class="big ${S.cooking?'stop':''}" id="cook">${S.cooking?'Stop cooking mode':'Start cooking'}</button><p class="hint" id="wake">${S.cooking?wakeMsg:'Cooking mode keeps the screen awake and sounds an alarm as each step comes up.'}</p>`;
- h+=`<a class="big alarmbtn" id="alarms" href="#">${S.phone&&!S.phoneStale?'iPhone timers running':'Start iPhone timers for every step'}</a><p class="hint">Opens Shortcuts once and starts a Clock timer counting down to each nudge. Your lock screen shows the next five. When one goes off, the banner at the top of this page says what it’s for. This also starts cooking mode here.</p>`;
- h+=`<details class="setup"><summary>Set up the iPhone timers shortcut (once)</summary><ol><li>Open <b>Shortcuts</b> and tap <b>+</b> at the top right. Tap the name at the top, choose <b>Rename</b> and call it exactly <b>Roast Timers</b>.</li><li>Tap <b>Search Actions</b> at the bottom, type <b>split</b> and tap <b>Split Text</b>. It reads “Split <i>Text</i> by New Lines”. Tap the blue <i>Text</i> and choose <b>Shortcut Input</b>. Leave “New Lines” as it is.</li><li>Search <b>repeat</b> and tap <b>Repeat with Each</b>. It should read “Repeat with each item in Split Text”, with an <b>End Repeat</b> below.</li><li>Search <b>timer</b> and tap <b>Start Timer</b>. If it lands below End Repeat, drag it up so it sits between Repeat and End Repeat.</li><li>In Start Timer, tap the number (e.g. 30). In the bar above the keyboard, tap <b>Repeat Item</b>. Check the unit says <b>minutes</b>.</li><li>Tap <b>Done</b>. The first time the planner runs it, iOS asks permission: choose <b>Always Allow</b>.</li></ol><p class="hint">After the timers start, tap the small arrow at the top left to come back. Press the button once per meal: pressing it again adds a second set.</p></details>`;
- h+='<ol class="tl">'+steps.map(s=>`<li class="st" data-item="${s.item}" data-key="${s.key}" data-at="${sv-s.off*6e4}"><time>${hm(sv-s.off*6e4)}<span class="cd"></span></time><div><span class="tag t-${s.app.replace(' ','')}">${s.app}</span><p>${s.text}</p>${s.how?`<details class="how"><summary>How to do it</summary><p>${s.how}</p></details>`:''}<div class="acts">${s.dur?`<button class="tbtn" data-timer="${s.key}" data-dur="${s.dur}">Start ${s.dur} min timer</button>`:''}<button class="dn" data-dn="${s.key}" aria-label="Mark done">✓</button></div></div></li>`).join('')+'</ol>';
- h+='<button class="ghost" id="clear">Clear ticks and timers</button>';
- $('#plan').innerHTML=h;tick()}
-function fmt(e){const q=e.q,u=e.u;if(u=='g')return q>=1000?(Math.ceil(q/100)/10)+' kg':Math.ceil(q/50)*50+' g';if(u=='ml')return q>=1000?(Math.ceil(q/100)/10)+' litres':Math.ceil(q/50)*50+' ml';const n=Math.ceil(q-1e-9);if(!u)return String(n);return n+' '+(n>1?(u=='box'?'boxes':u+'s'):u)}
-function shopList(){const p=S.people,list=[],map=new Map();
- MEATS.forEach(m=>{const v=S.meats[m.id];if(!v.on)return;list.push(m.fixed?['Nut roast',String(Math.ceil(p/6))]:[m.name+(m.crack&&v.crackling?' (skin on)':''),parseFloat(v.kg)>0?v.kg+' kg':'about '+(m.pp*p/1000).toFixed(1)+' kg'])});
- const SH=s=>s.id=='yorkies'&&S.opt.yorkType=='frozen'?[['Frozen Yorkshire puddings',2,'']]:s.id=='stuffing'&&S.opt.stuffType=='frozen'?[['Frozen stuffing balls',2,'']]:s.id=='cauli'?[['Cauliflower',.25,''],['Mature cheddar',25,'g'],['Milk',100,'ml'],['Butter',8,'g'],['Plain flour',8,'g']]:s.shop;
- SIDES.forEach(s=>{if(!S.sides[s.id])return;SH(s).forEach(([n,q,u,fx])=>{const e=map.get(n)||{q:0,u};e.q=fx?1:e.q+q*p;map.set(n,e)})});
- map.forEach((e,n)=>list.push([n,fmt(e)]));return list}
-function rShop(){const l=shopList();
- $('#shop').innerHTML=l.length?`<section class="card"><h2>Shopping for ${S.people}</h2><ul class="shop">${l.map(([n,q])=>`<li><label><input type="checkbox" data-got="${esc(n)}" ${S.got[n]?'checked':''}><span>${esc(n)}</span><span class="q">${q}</span></label></li>`).join('')}</ul></section><button class="big" id="copy">Copy list</button><p class="hint" id="copied"></p>`:'<p class="empty">Nothing ticked yet.</p>'}
-const summ=x=>[...MEATS.filter(m=>x.meats[m.id]&&x.meats[m.id].on).map(m=>m.name),Object.values(x.sides).filter(Boolean).length+' sides',x.people+' people'].join(' · ');
-function rSaved(){const f=LS.get(FK)||[];
- $('#saved').innerHTML=`<section class="card"><h2>Save this menu</h2><div class="row"><input type="text" id="fname" placeholder="e.g. Sunday beef" maxlength="40"><button class="big" id="fsave">Save</button></div><p class="hint" id="fmsg"></p></section><section class="card"><h2>Favourite menus</h2>${f.length?'<ul class="favs">'+f.map((x,i)=>`<li><div><b>${esc(x.name)}</b><span>${esc(summ(x))}</span></div><button data-load="${i}">Load</button><button class="ghost" data-del="${i}">${delArm==i?'Sure?':'Delete'}</button></li>`).join('')+'</ul>':'<p class="hint">Nothing saved yet. Build a menu you like and save it here.</p>'}</section>`}
-function all(){rHead();rMenu();rPlan();rShop();rSaved();show(S.tab)}
-function show(t){S.tab=t;document.querySelectorAll('[data-view]').forEach(v=>v.hidden=v.dataset.view!=t);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('sel',b.dataset.tab==t));save()}
-const mmss=ms=>{const s=Math.ceil(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),z=n=>String(n).padStart(2,'0');return (h?h+':'+z(m):m)+':'+z(s%60)};
-const inTxt=ms=>{const m=Math.round(ms/6e4);return m<1?'now':m<60?`in ${m} min`:`in ${Math.floor(m/60)} h ${m%60} min`};
-function tick(){const now=Date.now();let next=null,due=0;
- document.querySelectorAll('.st').forEach(r=>{const k=r.dataset.key,at=+r.dataset.at,d=!!S.done[k],txt=r.querySelector('p').textContent;
-  const cd=r.querySelector('.cd');if(cd)cd.textContent=S.cooking&&!d&&at>now?mmss(at-now):'';
-  r.classList.toggle('done',d);r.classList.toggle('due',!d&&at<=now);if(!d&&at<=now)due++;
-  if(!d&&at>now&&!next)next={at,txt};
-  const b=r.querySelector('[data-timer]');if(!b)return;const end=S.timers[k];
-  b.classList.remove('run','ring');
-  if(!end)b.textContent=`Start ${b.dataset.dur} min timer`;
-  else if(end>now){b.textContent=mmss(end-now)+' left · tap to stop';b.classList.add('run')}
-  else{b.textContent='Time’s up · tap to finish';b.classList.add('ring');if(!S.rang[k]){S.rang[k]=1;save();alarm('Timer done: '+txt)}}});
- const sv=serve();
- if(S.cooking)NG.forEach(n=>{if(n.t<=now&&now-n.t<10*6e4&&!S.alerted['n'+n.t]){S.alerted['n'+n.t]=1;save();alarm(n.label)}});
- const nn=S.cooking&&NG.find(n=>n.t>now);
- $('#next').innerHTML=nn?`<div class="clk">${mmss(nn.t-now)}</div><div class="lbl">Next nudge at <span class="when">${hm(nn.t)}</span> · it’s ${hm(now)} now</div><div class="what">${esc(nn.label)}</div>`+(due?`<div class="lbl">${due} step${due>1?'s':''} due now, see the Plan tab</div>`:''):`<div class="clk">${hm(now)}</div>`+(next?`<div class="lbl">Next up · <span class="when">${hm(next.at)}, ${inTxt(next.at-now)}</span></div><div class="what">${esc(next.txt)}</div>`:`<div class="lbl">${sv>now?'Dinner '+inTxt(sv-now):'All done'}</div><div class="what">${sv>now?'Pick your menu and press Start cooking':'Enjoy your roast!'}</div>`)+(due&&S.cooking?`<div class="lbl">${due} step${due>1?'s':''} due now, see the Plan tab</div>`:'')}
-
-document.addEventListener('click',e=>{const al=e.target.closest('#alarms');if(al){if(S.phone&&!S.phoneStale&&!al.dataset.armed){e.preventDefault();al.dataset.armed=1;al.textContent='Already running. Tap again to add another set';return}const r=alarmsURL();if(!r.n){e.preventDefault();alarm('No steps left to set timers for.');return}al.href=r.url;S.phone=1;S.phoneStale=0;if(!S.cooking){S.cooking=true;NG.forEach(n=>{if(n.t<Date.now()-6e4)S.alerted['n'+n.t]=1});wake(true)}save();setTimeout(rPlan,300);return}
- const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(!ac)try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(x){}
- if(d.tab){show(d.tab);window.scrollTo(0,0);return}
- if(d.pp){S.people=Math.max(1,Math.min(30,S.people+ +d.pp));save();all();return}
- if(d.done){S.meats[d.done].done=d.v;changed();save();all();return}
- if(d.opt){S.opt[d.opt]=d.v;changed();save();all();return}
- if(d.timer){const k=d.timer;if(S.timers[k]){if(S.timers[k]<=Date.now())S.done[k]=1;delete S.timers[k];delete S.rang[k];stopRing()}else{S.timers[k]=Date.now()+d.dur*6e4;S.alerted[k]=1}save();tick();return}
- if(d.dn){S.done[d.dn]=!S.done[d.dn];S.alerted[d.dn]=1;stopRing();save();tick();return}
- if(b.id=='tok'){stopRing();return}
- if(b.id=='cook'){S.cooking=!S.cooking;if(S.cooking){const now=Date.now();NG.forEach(n=>{if(n.t<now-6e4)S.alerted['n'+n.t]=1});try{'Notification' in window&&Notification.permission=='default'&&Notification.requestPermission().catch(()=>{})}catch(x){}wake(true)}else wake(false);save();rPlan();return}
- if(b.id=='clear'){resetRun();stopRing();save();rPlan();return}
- if(b.id=='copy'){const t='Roast shopping list ('+S.people+' people)\n'+shopList().map(([n,q])=>`- ${n}: ${q}`).join('\n');Promise.resolve().then(()=>navigator.clipboard.writeText(t)).then(()=>$('#copied').textContent='Copied. Paste it into a message or your notes.',()=>$('#copied').textContent='Couldn’t copy here. Long-press the list to select it instead.');return}
- if(b.id=='fsave'){const n=$('#fname').value.trim()||'Roast '+new Date().toLocaleDateString('en-GB');const f=LS.get(FK)||[];f.unshift({name:n,time:S.time,people:S.people,meats:JSON.parse(JSON.stringify(S.meats)),sides:{...S.sides},opt:{...S.opt}});LS.set(FK,f);delArm=-1;rSaved();$('#fmsg').textContent=LS.get(FK)?'Saved “'+n+'”.':'This browser won’t store favourites here, sorry.';return}
- if(d.load){const x=(LS.get(FK)||[])[+d.load];if(!x)return;Object.assign(S,{time:x.time,people:x.people,sides:{...x.sides},opt:Object.assign({},OPTD,x.opt||{})});MEATS.forEach(m=>S.meats[m.id]=Object.assign({on:false,kg:'',done:'medium',crackling:true},x.meats[m.id]||{}));resetRun();S.cooking=false;wake(false);S.tab='menu';save();all();window.scrollTo(0,0);return}
- if(d.del){const i=+d.del;if(delArm==i){const f=LS.get(FK)||[];f.splice(i,1);LS.set(FK,f);delArm=-1}else delArm=i;rSaved();return}
-});
-document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
- if(d.meat){S.meats[d.meat].on=t.checked}else if(d.rolled){S.meats[d.rolled].rolled=t.checked}else if(d.optn){all();return}else if(d.crack){S.meats[d.crack].crackling=t.checked}else if(d.side){S.sides[d.side]=t.checked}else if(t.id=='time'){if(!t.value)return;S.time=t.value}
- else if(d.got){S.got[d.got]=t.checked;save();return}else if(d.kg){all();return}else return;
- changed();save();all()});
-document.addEventListener('input',e=>{const d=e.target.dataset;if(d.optn){S.opt[d.optn]=e.target.value;changed();save();rHead();rPlan();rShop();return}if(d.kg){S.meats[d.kg].kg=e.target.value;changed();save();rHead();rPlan();rShop()}});
-all();if(S.cooking)wake(true);setInterval(tick,1000);
-}
-</script>
+<div id="app"></div><dialog id="sheet"><div></div></dialog><div id="toast" role="status" hidden><span></span><button data-a="undo">Undo</button></div>
+<script src="engine.js"></script><script src="push.js"></script><script src="app.js"></script>
 </body></html>

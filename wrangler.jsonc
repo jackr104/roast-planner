@@ -1,0 +1,10 @@
+{
+  // Cloudflare reads this file. It serves the app and runs the alert server together.
+  "name": "roast-planner",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-06-01",
+  "assets": { "directory": "./", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "COOK", "class_name": "Cook" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Cook"] }],
+  "observability": { "enabled": true }
+}
