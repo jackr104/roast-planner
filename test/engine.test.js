@@ -19,8 +19,14 @@ for(let i=0;i<20000;i++){n++;
  // meat: safe wording, enough rest, never less time for a bigger joint
  R.MEATS.forEach(m=>{if(!S.meats[m.id])return;const o=by[m.id+'.in.end'],c=by.carve;if(!o||c.at-o.at<10*6e4)fail('no rest '+m.id,S);if((m.safe||(m.roll&&S.meats[m.id].rolled))&&!/at least 75/.test(o.detail))fail('no temp check '+m.id,S)});
  // everything out before eating, nothing left in
- L.forEach(s=>{if(/\.end$/.test(s.key)&&s.item!='pud'&&s.at>S.dinner-4*6e4)fail('late finish '+s.key,S)});
+ L.forEach(s=>{if(/\.end$/.test(s.key)&&s.item!='pud'&&s.at>S.dinner-5*6e4+1)fail('late finish '+s.key,S)});
  if(M.some(m=>m.steps.some(s=>m.steps.some(x=>x.dep==s.key))))fail('start and end in one moment',S);
+ // food hygiene and kitchen sense
+ const HY=S.sides.yorkies&&S.opt.yorkType=='home',yk=by['yorkies.in'];if(HY)L.forEach(s=>{if(s.app=='Oven'&&s.key!='yorkies.in'&&s.at>yk.at+6e4&&s.at<yk.at+20*6e4)fail('oven opened on the Yorkshires by '+s.key,S)});
+ R.MEATS.forEach(m=>{const f=by[m.id+'.fridge'],g=by[m.id+'.in'];if(f&&g.at-f.at>61*6e4)fail('raw meat out too long',S)});
+ L.forEach(s=>{if(/\.end$/.test(s.key)&&s.at<S.dinner-120*6e4)fail('cooked food waiting over 2 hours '+s.key,S)});
+ if(pl.session){const T=pl.session.tasks.map(t=>t.item);if(T.includes('pigs')&&T[T.length-1]!='pigs')fail('raw pork not last',S)}
+ {const c=by.carve;if(c&&L.some(s=>/^(warm|plates)$/.test(s.key)&&s.at>c.at))fail('interrupted while carving',S)}
  // late start keeps full cooking time
  const c=L.find(s=>s.dur&&by[s.key+'.end']);if(c){S.done[c.key]=c.at+25*6e4;const e=R.schedule(pl,S).find(s=>s.key==c.key+'.end');if(Math.abs(e.at-S.done[c.key]-c.dur*6e4)>1000)fail('late start cut short '+c.key,S)}
 }

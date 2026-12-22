@@ -3,7 +3,7 @@
 Say when you're eating. It works out every job, tells you when to do it, and adjusts when things run late.
 
 - `engine.js` works out the timings. No screen code in it. `node test/engine.test.js` checks thousands of random menus.
-- `app.js`, `index.html` are the app. `push.js`, `sw.js` handle alerts and working offline.
+- `app.js`, `index.html` are the app: Dinner (what and when), Shopping, Cook. `push.js`, `sw.js` handle alerts and working offline.
 - `worker/index.js` is the alert server for Cloudflare (free plan). It holds one meal's jobs per phone and deletes them after the last alert.
 
 ## Turning on locked-phone alerts
